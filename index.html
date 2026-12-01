@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#12304a">
+<title>Cable Check</title>
+<link rel="manifest" href="manifest.webmanifest">
+<style>
+:root{font-family:system-ui,Arial,sans-serif;color:#17212b;background:#f3f6f8}
+body{margin:0}header{background:#12304a;color:white;padding:22px 18px}
+main{max-width:760px;margin:20px auto;padding:0 14px}
+.card{background:white;border-radius:14px;padding:18px;margin:14px 0;box-shadow:0 2px 12px #12283a12}
+h1{margin:0;font-size:1.55rem}h2{font-size:1.1rem;margin-top:0}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px}
+label{display:block;font-weight:600;font-size:.9rem}
+input,select{box-sizing:border-box;width:100%;padding:11px;margin-top:5px;border:1px solid #bdc8d1;border-radius:8px;font:inherit;background:white}
+button{border:0;border-radius:9px;background:#1769aa;color:white;padding:12px 18px;font:inherit;font-weight:700;margin-top:14px}
+.result{font-size:1.05rem;line-height:1.6}.muted{color:#596875;font-size:.9rem}
+.warn{background:#fff4db;border-left:4px solid #d79a16;padding:12px;border-radius:6px}
+</style>
+</head>
+<body>
+<header><h1>Cable Check</h1><div>Calcolo preliminare della sezione dei cavi</div></header>
+<main>
+<section class="card">
+<h2>Dati dell'impianto</h2>
+<div class="grid">
+<label>Potenza (kW)<input id="kw" type="number" min="0.1" step="0.1" value="4"></label>
+<label>Tensione (V)<select id="voltage"><option value="230">Monofase – 230 V</option><option value="400">Trifase – 400 V</option></select></label>
+<label>Lunghezza tratta (m)<input id="length" type="number" min="1" value="30"></label>
+<label>Materiale<select id="material"><option value="56">Rame</option><option value="35">Alluminio</option></select></label>
+<label>Fattore di potenza cos φ<input id="pf" type="number" min="0.5" max="1" step="0.01" value="0.9"></label>
+<label>Caduta massima ammessa (%)<input id="drop" type="number" min="1" max="10" step="0.5" value="4"></label>
+</div>
+<button onclick="calculate()">Calcola sezione indicativa</button>
+</section>
+<section class="card" aria-live="polite">
+<h2>Risultato</h2><div id="result" class="result">Inserisci i dati e premi “Calcola”.</div>
+</section>
+<section class="card">
+<div class="warn"><strong>Attenzione:</strong> risultato solo indicativo. La scelta definitiva deve verificare portata in base a posa, temperatura, raggruppamento, isolamento, protezioni, cortocircuito, impedenza dell'anello di guasto e norme CEI applicabili. Non usare questo prototipo come progetto o certificazione dell'impianto.</div>
+<p class="muted">Versione iniziale del prototipo Cable Check. Il selettore del magnetotermico e le verifiche normative complete saranno sviluppati in una fase successiva.</p>
+</section>
+</main>
+<script>
+function calculate(){
+ const P=Number(document.getElementById('kw').value)*1000;
+ const V=Number(document.getElementById('voltage').value);
+ const L=Number(document.getElementById('length').value);
+ const rho=Number(document.getElementById('material').value);
+ const pf=Number(document.getElementById('pf').value);
+ const pct=Number(document.getElementById('drop').value);
+ if(!(P>0&&V>0&&L>0&&pf>0&&pf<=1&&pct>0)){document.getElementById('result').textContent='Controlla i valori inseriti.';return;}
+ const three=V===400;
+ const I=P/(three?Math.sqrt(3)*V*pf:V*pf);
+ const maxDrop=V*pct/100;
+ // Formula resistiva semplificata, monofase: 2LI/(gamma*S); trifase: sqrt(3)LI/(gamma*S)
+ const factor=three?Math.sqrt(3):2;
+ const S=factor*L*I/(rho*maxDrop);
+ const standard=[1.5,2.5,4,6,10,16,25,35,50,70,95,120,150,185,240];
+ const next=standard.find(x=>x>=S)||null;
+ document.getElementById('result').innerHTML=
+  `<strong>Corrente stimata:</strong> ${I.toFixed(1)} A<br>`+
+  `<strong>Sezione teorica per caduta:</strong> ${S.toFixed(2)} mm²<br>`+
+  `<strong>Prima sezione normalizzata superiore:</strong> ${next?next+' mm²':'oltre 240 mm²'}`+
+  `<p class="muted">Calcolo semplificato della caduta resistiva; non considera reattanza, condizioni reali di posa né limiti di portata.</p>`;
+}
+</script>
+</body></html>
